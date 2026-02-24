@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ရန်ကုန် လေထုစစ်ဆေးစနစ်</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@300;400;600;700&family=Oxanium:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #e0e5ec;
+    --shadow-dark: #a3b1c6;
+    --shadow-light: #ffffff;
+    --text-dark: #2d3561;
+    --text-mid: #6b7a99;
+    --text-light: #9aaac2;
+    --accent: #4a6cf7;
+    --accent-glow: rgba(74,108,247,0.25);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Oxanium','Noto Sans Myanmar',sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    color: var(--text-dark);
+    overflow-x: hidden;
+  }
+
+  .status-bar {
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 20px;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-mid);
+    font-family: 'Oxanium', monospace;
+  }
+
+  .app-shell { max-width: 430px; margin: 0 auto; padding: 0 18px 50px; }
+
+  /* HEADER */
+  .header { padding: 10px 0 18px; text-align: center; }
+  .header-location { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:4px; }
+  .location-pin {
+    width:8px; height:8px; background:var(--accent); border-radius:50%;
+    box-shadow:0 0 10px var(--accent-glow); animation:pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100%{box-shadow:0 0 8px var(--accent-glow);}
+    50%{box-shadow:0 0 18px var(--accent-glow),0 0 30px var(--accent-glow);}
+  }
+  .city-label { font-size:11px; font-weight:600; letter-spacing:3px; text-transform:uppercase; color:var(--text-mid); }
+  .app-title { font-family:'Noto Sans Myanmar',sans-serif; font-size:20px; font-weight:700; color:var(--text-dark); }
+
+  /* NEUMORPHIC */
+  .neu-raised { background:var(--bg); border-radius:20px; box-shadow:6px 6px 14px var(--shadow-dark),-6px -6px 14px var(--shadow-light); }
+  .neu-inset  { background:var(--bg); border-radius:14px; box-shadow:inset 4px 4px 10px var(--shadow-dark),inset -4px -4px 10px var(--shadow-light); }
+  .neu-btn    { background:var(--bg); border-radius:14px; box-shadow:5px 5px 12px var(--shadow-dark),-5px -5px 12px var(--shadow-light); border:none; cursor:pointer; transition:all .15s; color:var(--text-dark); font-family:'Oxanium',sans-serif; }
+  .neu-btn:active { box-shadow:2px 2px 6px var(--shadow-dark),-2px -2px 6px var(--shadow-light),inset 2px 2px 5px var(--shadow-dark),inset -2px -2px 5px var(--shadow-light); transform:scale(.97); }
+
+  /* TOWNSHIP SELECTOR */
+  .township-wrap { margin-bottom:18px; }
+  .section-label { font-size:10px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--text-light); margin-bottom:10px; display:block; }
+
+  .district-tabs {
+    display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:12px;
+    scrollbar-width:none;
+  }
+  .district-tabs::-webkit-scrollbar { display:none; }
+
+  .district-tab {
+    flex-shrink:0; padding:8px 14px; border-radius:12px; border:none; cursor:pointer;
+    font-family:'Noto Sans Myanmar',sans-serif; font-size:11px; font-weight:600;
+    background:var(--bg);
+    box-shadow:4px 4px 10px var(--shadow-dark),-4px -4px 10px var(--shadow-light);
+    color:var(--text-mid); transition:all .2s; white-space:nowrap;
+  }
+  .district-tab.active {
+    box-shadow:inset 3px 3px 7px var(--shadow-dark),inset -3px -3px 7px var(--shadow-light);
+    color:var(--accent); font-weight:700;
+  }
+
+  .township-grid {
+    display:grid; grid-template-columns:repeat(3,1fr); gap:8px;
+    max-height:220px; overflow-y:auto; padding-right:4px;
+    scrollbar-width:thin; scrollbar-color:var(--shadow-dark) transparent;
+  }
+
+  .township-btn {
+    padding:10px 6px; border-radius:12px; border:none; cursor:pointer;
+    font-family:'Noto Sans Myanmar',sans-serif; font-size:10.5px; text-align:center;
+    background:var(--bg);
+    box-shadow:4px 4px 9px var(--shadow-dark),-4px -4px 9px var(--shadow-light);
+    color:var(--text-mid); transition:all .2s; line-height:1.4;
+  }
+  .township-btn.active {
+    box-shadow:inset 3px 3px 7px var(--shadow-dark),inset -3px -3px 7px var(--shadow-light);
+    color:var(--accent); font-weight:700;
+  }
+  .township-btn:hover { color:var(--text-dark); }
+
+  /* MAIN AQI CARD */
+  .aqi-main-card { padding:24px 22px; margin-bottom:18px; position:relative; overflow:hidden; }
+  .aqi-main-card::before {
+    content:''; position:absolute; top:-30px; right:-30px;
+    width:130px; height:130px; border-radius:50%;
+    background:radial-gradient(circle,var(--cur-glow,rgba(74,108,247,.15)),transparent 70%);
+    pointer-events:none; transition:background .5s;
+  }
+
+  .aqi-top-row { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+  .aqi-location-name { font-family:'Noto Sans Myanmar',sans-serif; font-size:16px; font-weight:700; color:var(--text-dark); }
+  .aqi-district-name { font-size:10px; color:var(--text-light); margin-top:2px; }
+  .last-updated { font-size:10px; color:var(--text-light); font-family:'Oxanium',monospace; }
+
+  .aqi-big-number {
+    font-family:'Oxanium',monospace; font-size:76px; font-weight:700; line-height:1;
+    color:var(--accent); transition:color .5s,text-shadow .5s;
+  }
+  .aqi-unit { font-size:12px; color:var(--text-light); letter-spacing:1px; }
+  .aqi-status-my { font-family:'Noto Sans Myanmar',sans-serif; font-size:17px; font-weight:700; color:var(--text-dark); margin-top:4px; }
+  .aqi-status-en { font-size:11px; color:var(--text-mid); letter-spacing:1px; }
+
+  /* GAUGE */
+  .gauge-wrap { margin-top:20px; }
+  .gauge-track { height:8px; position:relative; }
+  .gauge-track .neu-inset { width:100%; height:8px; border-radius:4px; }
+  .gauge-fill { position:absolute; top:0; left:0; height:100%; border-radius:4px; transition:width 1.2s cubic-bezier(.25,.8,.25,1),background .5s; }
+  .gauge-thumb {
+    position:absolute; top:-5px; width:18px; height:18px; border-radius:50%;
+    background:var(--bg); box-shadow:3px 3px 7px var(--shadow-dark),-3px -3px 7px var(--shadow-light);
+    transform:translateX(-50%); transition:left 1.2s cubic-bezier(.25,.8,.25,1); border:2px solid var(--accent);
+  }
+  .gauge-labels { display:flex; justify-content:space-between; margin-top:8px; font-size:9px; color:var(--text-light); font-family:'Oxanium',monospace; }
+
+  /* POLLUTANTS */
+  .section-title { font-size:10px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--text-light); margin:20px 0 12px; }
+  .poll-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .poll-card { padding:16px 14px; position:relative; overflow:hidden; }
+  .poll-name { font-family:'Oxanium',monospace; font-size:13px; font-weight:700; color:var(--text-mid); letter-spacing:1px; }
+  .poll-full { font-size:9px; color:var(--text-light); margin-bottom:10px; font-family:'Noto Sans Myanmar',sans-serif; }
+  .poll-val-row { display:flex; align-items:baseline; gap:4px; }
+  .poll-value { font-family:'Oxanium',monospace; font-size:26px; font-weight:700; color:var(--text-dark); }
+  .poll-unit { font-size:9px; color:var(--text-light); }
+  .poll-mini-wrap { margin-top:10px; height:4px; border-radius:2px; background:var(--bg); box-shadow:inset 2px 2px 5px var(--shadow-dark),inset -2px -2px 5px var(--shadow-light); overflow:hidden; }
+  .poll-mini-fill { height:100%; border-radius:2px; transition:width 1.2s cubic-bezier(.25,.8,.25,1); }
+
+  /* ADVICE */
+  .advice-card { padding:18px; margin-top:16px; }
+  .advice-icon { font-size:26px; margin-bottom:8px; display:block; }
+  .advice-title { font-family:'Noto Sans Myanmar',sans-serif; font-size:14px; font-weight:700; color:var(--text-dark); margin-bottom:6px; }
+  .advice-text { font-family:'Noto Sans Myanmar',sans-serif; font-size:11.5px; line-height:1.75; color:var(--text-mid); }
+
+  /* REFRESH */
+  .refresh-row { display:flex; justify-content:center; margin-top:24px; }
+  .refresh-btn { padding:13px 32px; font-size:12px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; display:flex; align-items:center; gap:10px; }
+  .refresh-icon { font-size:15px; display:inline-block; transition:transform .4s; }
+  .refresh-btn:hover .refresh-icon { transform:rotate(180deg); }
+
+  /* LOADING */
+  .loader-wrap { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 0; gap:20px; }
+  .neu-spinner { width:60px; height:60px; border-radius:50%; box-shadow:5px 5px 12px var(--shadow-dark),-5px -5px 12px var(--shadow-light); display:flex; align-items:center; justify-content:center; position:relative; }
+  .neu-spinner::after { content:''; position:absolute; width:44px; height:44px; border-radius:50%; border:3px solid transparent; border-top-color:var(--accent); animation:spin 1s linear infinite; }
+  @keyframes spin { to{transform:rotate(360deg);} }
+  .loader-text { font-family:'Noto Sans Myanmar',sans-serif; font-size:12px; color:var(--text-mid); }
+
+  .demo-banner { background:var(--bg); border-radius:12px; box-shadow:inset 3px 3px 7px var(--shadow-dark),inset -3px -3px 7px var(--shadow-light); padding:10px 14px; margin-bottom:14px; font-size:10px; color:var(--text-mid); font-family:'Noto Sans Myanmar',sans-serif; text-align:center; line-height:1.7; }
+
+  .fade-in { animation:fadeIn .5s ease forwards; opacity:0; }
+  @keyframes fadeIn { to{opacity:1;} }
+  .s1{animation-delay:.05s}.s2{animation-delay:.1s}.s3{animation-delay:.15s}.s4{animation-delay:.2s}.s5{animation-delay:.25s}
+</style>
+</head>
+<body>
+
+<div class="status-bar">
+  <span id="clock">--:--</span>
+  <span>📶</span><span>🔋</span>
+</div>
+
+<div class="app-shell">
+
+  <div class="header">
+    <div class="header-location">
+      <div class="location-pin"></div>
+      <span class="city-label">Yangon, Myanmar</span>
+    </div>
+    <div class="app-title">လေထုစစ်ဆေးစနစ်</div>
+  </div>
+
+  <!-- TOWNSHIP SELECTOR -->
+  <div class="township-wrap fade-in s1">
+    <span class="section-label">မြို့နယ်ရွေးချယ်ပါ</span>
+
+    <div class="district-tabs" id="district-tabs"></div>
+    <div class="township-grid" id="township-grid"></div>
+  </div>
+
+  <!-- DEMO BANNER -->
+  <div id="demo-banner-wrap"></div>
+
+  <!-- LOADING -->
+  <div id="loading-section" style="display:none;">
+    <div class="loader-wrap">
+      <div class="neu-spinner"></div>
+      <div class="loader-text" id="loading-text">လေထုအချက်အလက် ရယူနေသည်...</div>
+    </div>
+  </div>
+
+  <!-- MAIN DATA -->
+  <div id="main-content" style="display:none;">
+    <div class="aqi-main-card neu-raised fade-in s2" id="aqi-card">
+      <div class="aqi-top-row">
+        <div>
+          <div class="aqi-location-name" id="tw-name-display">--</div>
+          <div class="aqi-district-name" id="tw-district-display">--</div>
+        </div>
+        <div class="last-updated" id="update-time">--:--</div>
+      </div>
+      <div class="aqi-big-number" id="aqi-value">--</div>
+      <div class="aqi-unit">AQI · US Standard</div>
+      <div class="aqi-status-my" id="aqi-status-my">--</div>
+      <div class="aqi-status-en" id="aqi-status-en">--</div>
+      <div class="gauge-wrap">
+        <div class="gauge-track">
+          <div class="neu-inset"></div>
+          <div class="gauge-fill" id="gauge-fill" style="width:0%"></div>
+          <div class="gauge-thumb" id="gauge-thumb" style="left:0%"></div>
+        </div>
+        <div class="gauge-labels"><span>0</span><span>50</span><span>100</span><span>200</span><span>300+</span></div>
+      </div>
+    </div>
+
+    <div class="section-title fade-in s3">ညစ်ညမ်းမှုပမာဏ</div>
+    <div class="poll-grid fade-in s3" id="poll-grid"></div>
+
+    <div class="advice-card neu-raised fade-in s4">
+      <span class="advice-icon" id="advice-icon">🌿</span>
+      <div class="advice-title" id="advice-title">ကျန်းမာရေးအကြံပြုချက်</div>
+      <div class="advice-text" id="advice-text">--</div>
+    </div>
+
+    <div class="refresh-row fade-in s5">
+      <button class="neu-btn refresh-btn" onclick="loadTownship(currentTownship)">
+        <span class="refresh-icon">↻</span>
+        <span>ပြန်လည်စစ်ဆေးမည်</span>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API_KEY = 'c491a7a5dbb314c2a03f886d3a25f8f5';
+
+// ── YANGON TOWNSHIPS WITH COORDINATES ────────────────
+const DISTRICTS = [
+  {
+    name: 'အနောက်ပိုင်း',
+    en: 'Western',
+    townships: [
+      { my:'ဒဂုံ',         en:'Dagon',               lat:16.8154, lon:96.1560 },
+      { my:'ပဗဗ္ဘ',        en:'Pabedan',              lat:16.7836, lon:96.1483 },
+      { my:'လသာ',          en:'Latha',                lat:16.7938, lon:96.1490 },
+      { my:'ကျောက်တံတား', en:'Kyauktada',            lat:16.7782, lon:96.1611 },
+      { my:'ပန်းပဲတန်း',  en:'Panbedan',             lat:16.7912, lon:96.1551 },
+      { my:'ဗိုလ်တထောင်', en:'Botahtaung',           lat:16.7715, lon:96.1667 },
+    ]
+  },
+  {
+    name: 'အရှေ့ပိုင်း',
+    en: 'Eastern',
+    townships: [
+      { my:'တာမွေ',        en:'Tarmwe',               lat:16.7960, lon:96.1837 },
+      { my:'သင်္ဃန်းကျွန်း',en:'Thingangkyun',       lat:16.8020, lon:96.2050 },
+      { my:'ရွှေပြည်သာ',  en:'Shwepyitha',           lat:16.9260, lon:96.1090 },
+      { my:'မရမ်းကုန်း',   en:'Mayangone',            lat:16.8660, lon:96.1280 },
+      { my:'ဆိပ်ကမ်း',    en:'Seikkan',              lat:16.8380, lon:96.2220 },
+      { my:'ဒဂုံမြို့သစ် မြောက်',en:'Dagon Myothit N',lat:16.8600,lon:96.2200 },
+    ]
+  },
+  {
+    name: 'တောင်ပိုင်း',
+    en: 'Southern',
+    townships: [
+      { my:'သုဝဏ္ဏ',       en:'Thuwunna',             lat:16.8510, lon:96.1950 },
+      { my:'ဒဂုံမြို့သစ် တောင်',en:'Dagon Myothit S',lat:16.7900,lon:96.2200 },
+      { my:'ကော့မှူး',     en:'Kawhmu',               lat:16.5000, lon:96.0330 },
+      { my:'ကြည့်မြင်တိုင်',en:'Kyimyindaing',       lat:16.7930, lon:96.1270 },
+      { my:'အင်းစိန်',     en:'Insein',               lat:16.8960, lon:96.1190 },
+      { my:'မင်္ဂလာဒုံ',  en:'Mingaladon',            lat:16.9680, lon:96.1240 },
+    ]
+  },
+  {
+    name: 'မြောက်ပိုင်း',
+    en: 'Northern',
+    townships: [
+      { my:'ရန်ကင်း',      en:'Yankin',               lat:16.8280, lon:96.1720 },
+      { my:'တောင်ဥက္ကလာ', en:'South Okkalapa',        lat:16.8590, lon:96.1750 },
+      { my:'မြောက်ဥက္ကလာ',en:'North Okkalapa',        lat:16.8770, lon:96.1740 },
+      { my:'မဟာအောင်မြေ',  en:'Mahaaungmye',          lat:16.8060, lon:96.1590 },
+      { my:'ကမာရွတ်',      en:'Kamaryut',             lat:16.8370, lon:96.1290 },
+      { my:'ဗဟန်း',        en:'Bahan',                lat:16.8200, lon:96.1540 },
+    ]
+  },
+  {
+    name: 'အနောက်မြောက်',
+    en: 'NW District',
+    townships: [
+      { my:'လှိုင်',        en:'Hlaing',               lat:16.8530, lon:96.1060 },
+      { my:'လှိုင်သာယာ',   en:'Hlaingthaya',          lat:16.9000, lon:96.0560 },
+      { my:'သာကေတ',        en:'Thaketa',              lat:16.7760, lon:96.1960 },
+      { my:'ဒလ',           en:'Dala',                 lat:16.7400, lon:96.1420 },
+      { my:'တွံတေး',       en:'Twantay',              lat:16.7100, lon:95.9700 },
+      { my:'ကိုကိုးကျွန်း', en:'Cocokyun',            lat:14.1400, lon:93.3700 },
+    ]
+  },
+];
+
+const AQI_LEVELS = [
+  { max:50,  color:'#00c48c', glow:'rgba(0,196,140,.3)',   my:'ကောင်းမွန်သည်',              en:'Good',                    icon:'🌿', advice:'လေထုအရည်အသွေး ကောင်းမွန်သည်။ အပြင်ထွက်ကစားနိုင်သည်။ လေ့ကျင့်ခန်းများ လွတ်လပ်စွာ ပြုလုပ်နိုင်ပါသည်။' },
+  { max:100, color:'#ffd166', glow:'rgba(255,209,102,.3)', my:'အတော်အသင့်',                 en:'Moderate',                icon:'😐', advice:'လေထုအရည်အသွေး လက်ခံနိုင်သောနှုန်းတွင်ရှိသည်။ အသက်ရှူလမ်းကြောင်း အထိခိုက်မခံသူများ သတိထားသင့်သည်။' },
+  { max:150, color:'#f97316', glow:'rgba(249,115,22,.3)',  my:'အထိခိုက်လွယ်သူများ သတိထား', en:'Unhealthy for Sensitive', icon:'😷', advice:'ကလေးများ၊ သက်ကြီးရွယ်အိုများ အပြင်ထွက်ချိန်ကို လျှော့ချပါ။ နှာခေါင်းစည်းတပ်ပါ။' },
+  { max:200, color:'#ef4444', glow:'rgba(239,68,68,.3)',   my:'ကျန်းမာရေးအတွက် ဆိုးရွားသည်',en:'Unhealthy',              icon:'⚠️', advice:'လူတိုင်း ကျန်းမာရေးထိခိုက်နိုင်သည်။ အပြင်ထွက်ခြင်းကို တတ်နိုင်သမျှ ရှောင်ကြဉ်ပါ။ N95 မာက်စ်တပ်ပါ။' },
+  { max:300, color:'#8b5cf6', glow:'rgba(139,92,246,.3)',  my:'အလွန်ဆိုးရွားသည်',           en:'Very Unhealthy',          icon:'🚫', advice:'ကျန်းမာရေးရှူးနီဖြစ်နိုင်သည်။ အပြင်မထွက်ပါနှင့်။ တံခါး၊ ပြတင်းပေါက်များ ပိတ်ထားပါ။ လေသန့်စင်စက်သုံးပါ။' },
+  { max:999, color:'#7f1d1d', glow:'rgba(127,29,29,.4)',   my:'အန္တရာယ်ကြီးသည်',            en:'Hazardous',               icon:'☠️', advice:'ကျန်းမာရေးအပေါ် ပြင်းထန်သောဆိုးကျိုးများ ဖြစ်နိုင်သည်။ အပြင်မထွက်ပါနှင့်။ ဆရာဝန်နှင့် ချက်ချင်းဆက်သွယ်ပါ။' },
+];
+
+const POLLUTANTS = [
+  { key:'pm2_5', name:'PM₂.₅', my:'သေးငယ်မြူငုပ်',     unit:'μg/m³', max:250  },
+  { key:'pm10',  name:'PM₁₀',  my:'ကြမ်းမြူငုပ်',       unit:'μg/m³', max:500  },
+  { key:'no2',   name:'NO₂',   my:'နိုက်ထရိုဂျင်',      unit:'μg/m³', max:200  },
+  { key:'o3',    name:'O₃',    my:'အိုဇုန်း',            unit:'μg/m³', max:240  },
+  { key:'co',    name:'CO',    my:'ကာဗွန်မိုနောက်ဆိုဒ်', unit:'mg/m³', max:30   },
+  { key:'so2',   name:'SO₂',   my:'ဆာလ်ဖာ',             unit:'μg/m³', max:350  },
+];
+
+// Demo offsets per district to simulate variation
+const DEMO_OFFSETS = { 0:0, 1:15, 2:-8, 3:22, 4:-5 };
+const DEMO_BASE = { pm2_5:45.2, pm10:72.8, no2:38.5, o3:52.3, co:890, so2:18.4 };
+
+let currentTownship = null;
+let isDemo = false;
+
+// ── CLOCK ─────────────────────────────────────────────
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');
+}
+updateClock(); setInterval(updateClock,1000);
+
+// ── BUILD DISTRICT TABS & TOWNSHIP GRID ──────────────
+function buildSelector() {
+  const tabsEl = document.getElementById('district-tabs');
+  const gridEl = document.getElementById('township-grid');
+  tabsEl.innerHTML=''; gridEl.innerHTML='';
+
+  DISTRICTS.forEach((d, di) => {
+    const tab = document.createElement('button');
+    tab.className = 'district-tab' + (di===0?' active':'');
+    tab.textContent = d.name;
+    tab.onclick = () => selectDistrict(di);
+    tabsEl.appendChild(tab);
+  });
+
+  selectDistrict(0, false);
+}
+
+function selectDistrict(di, autoLoad=false) {
+  // Update tabs
+  document.querySelectorAll('.district-tab').forEach((t,i)=>{
+    t.classList.toggle('active', i===di);
+  });
+  // Fill grid
+  const gridEl = document.getElementById('township-grid');
+  gridEl.innerHTML='';
+  DISTRICTS[di].townships.forEach((tw, ti) => {
+    const btn = document.createElement('button');
+    btn.className = 'township-btn';
+    btn.innerHTML = `${tw.my}<br><span style="font-size:9px;color:var(--text-light)">${tw.en}</span>`;
+    btn.dataset.di = di;
+    btn.dataset.ti = ti;
+    btn.onclick = () => {
+      document.querySelectorAll('.township-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      loadTownship({...tw, district:DISTRICTS[di].name, di});
+    };
+    gridEl.appendChild(btn);
+  });
+
+  if (autoLoad && DISTRICTS[di].townships.length > 0) {
+    gridEl.children[0].click();
+  }
+}
+
+// ── LOAD TOWNSHIP DATA ────────────────────────────────
+async function loadTownship(tw) {
+  currentTownship = tw;
+  document.getElementById('loading-text').textContent = `${tw.my} မြို့နယ် စစ်ဆေးနေသည်...`;
+  document.getElementById('loading-section').style.display='block';
+  document.getElementById('main-content').style.display='none';
+
+  try {
+    const url = `https://api.openweathermap.org/data/2.5/air_pollution?lat=${tw.lat}&lon=${tw.lon}&appid=${API_KEY}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    const comp = data.list[0].components;
+    const aqi = convertToUSAQI(comp.pm2_5);
+    isDemo = false;
+    document.getElementById('demo-banner-wrap').innerHTML='';
+    renderData(tw, comp, aqi);
+  } catch(e) {
+    // Demo fallback with variation by district
+    isDemo = true;
+    const offset = DEMO_OFFSETS[tw.di||0] || 0;
+    const comp = {};
+    Object.keys(DEMO_BASE).forEach(k => {
+      comp[k] = Math.max(0, DEMO_BASE[k] + (Math.random()*20-10) + offset);
+    });
+    const aqi = convertToUSAQI(comp.pm2_5);
+    document.getElementById('demo-banner-wrap').innerHTML=
+      '<div class="demo-banner">⚠️ Demo Mode — တကယ့်ဒေတာ ရယူမရပါ။ Android Browser တွင်ဖွင့်ပါ။</div>';
+    renderData(tw, comp, aqi);
+  }
+}
+
+function convertToUSAQI(pm25) {
+  const bp=[[0,12,0,50],[12.1,35.4,51,100],[35.5,55.4,101,150],[55.5,150.4,151,200],[150.5,250.4,201,300],[250.5,500.4,301,500]];
+  for(const [cL,cH,iL,iH] of bp){
+    if(pm25>=cL&&pm25<=cH) return Math.round(((iH-iL)/(cH-cL))*(pm25-cL)+iL);
+  }
+  return 500;
+}
+
+// ── RENDER ────────────────────────────────────────────
+function renderData(tw, comp, aqiUS) {
+  document.getElementById('loading-section').style.display='none';
+  document.getElementById('main-content').style.display='block';
+
+  const lv = AQI_LEVELS.find(l=>aqiUS<=l.max)||AQI_LEVELS[AQI_LEVELS.length-1];
+
+  // Township name
+  document.getElementById('tw-name-display').textContent = tw.my + ' မြို့နယ်';
+  document.getElementById('tw-district-display').textContent = (tw.district||'') + ' ဒေသ · ' + tw.en;
+
+  // AQI number
+  const valEl = document.getElementById('aqi-value');
+  valEl.style.color = lv.color;
+  valEl.style.textShadow = `0 0 30px ${lv.glow}`;
+  animateNumber(valEl, 0, aqiUS, 1100);
+
+  document.getElementById('aqi-status-my').textContent = lv.my;
+  document.getElementById('aqi-status-en').textContent = lv.en;
+
+  // Card glow
+  document.getElementById('aqi-card').style.setProperty('--cur-glow', lv.glow);
+
+  // Time
+  const n=new Date();
+  document.getElementById('update-time').textContent=
+    n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');
+
+  // Gauge
+  const pct = Math.min((aqiUS/300)*100,100);
+  setTimeout(()=>{
+    document.getElementById('gauge-fill').style.width=pct+'%';
+    document.getElementById('gauge-fill').style.background=`linear-gradient(90deg,#00c48c,${lv.color})`;
+    document.getElementById('gauge-thumb').style.left=pct+'%';
+    document.getElementById('gauge-thumb').style.borderColor=lv.color;
+  },200);
+
+  // Pollutants
+  const grid = document.getElementById('poll-grid');
+  grid.innerHTML='';
+  POLLUTANTS.forEach((p,i)=>{
+    let val = comp[p.key]||0;
+    if(p.key==='co') val=val/1000;
+    const disp = p.key==='co'?val.toFixed(2):val.toFixed(1);
+    const pct2 = Math.min((val/p.max)*100,100);
+    const bc = pct2<40?'#00c48c':pct2<70?'#ffd166':'#ef4444';
+    const card=document.createElement('div');
+    card.className='poll-card neu-raised fade-in';
+    card.style.animationDelay=(i*.07)+'s';
+    card.innerHTML=`
+      <div class="poll-name">${p.name}</div>
+      <div class="poll-full">${p.my}</div>
+      <div class="poll-val-row">
+        <div class="poll-value" id="pv-${p.key}">0</div>
+        <div class="poll-unit">${p.unit}</div>
+      </div>
+      <div class="poll-mini-wrap">
+        <div class="poll-mini-fill" id="pb-${p.key}" style="width:0%;background:${bc}"></div>
+      </div>`;
+    grid.appendChild(card);
+    setTimeout(()=>{
+      animateNumber(document.getElementById('pv-'+p.key),0,parseFloat(disp),900,p.key==='co'?2:1);
+      document.getElementById('pb-'+p.key).style.width=pct2+'%';
+    },200+i*60);
+  });
+
+  // Advice
+  document.getElementById('advice-icon').textContent=lv.icon;
+  document.getElementById('advice-title').textContent=lv.my;
+  document.getElementById('advice-text').textContent=lv.advice;
+}
+
+function animateNumber(el,from,to,dur,dec=0){
+  const s=performance.now();
+  function step(n){
+    const t=Math.min((n-s)/dur,1);
+    const e=1-Math.pow(1-t,3);
+    el.textContent=dec?(from+(to-from)*e).toFixed(dec):Math.round(from+(to-from)*e);
+    if(t<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ── INIT ─────────────────────────────────────────────
+buildSelector();
+// Auto-select first township (Dagon)
+setTimeout(()=>{ document.querySelector('.township-btn').click(); },100);
+</script>
+</body>
+</html>
